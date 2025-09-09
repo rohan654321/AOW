@@ -7,7 +7,7 @@ const shipmentController = require("../Controllers/shipmentController");
 // ==========================
 router.post("/", shipmentController.createShipment);
 router.put("/:id", shipmentController.updateShipment);
-router.delete("/:id", shipmentController.deleteShipment);
+router.delete("/:id", shipmentController.deleteShipment);   
 router.get("/", shipmentController.getShipments);
 
 // ==========================
