@@ -1,7 +1,7 @@
 // scripts/initDB.js
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
-const env = require('../config/env.js');
+const env = require('../Config/env.js');
 
 const prisma = new PrismaClient();
 
