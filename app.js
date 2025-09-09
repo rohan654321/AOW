@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
-const env = require('./config/env.js');
+const env = require('./Config/env.js');
 const errorHandler = require('./middleware/errorHandler');
 
 // Import routes
@@ -15,7 +15,17 @@ const app = express();
 
 // Middleware
 app.use(helmet());
-app.use(cors());
+const corsOptions = {
+  origin: '*', // allow all origins; you can replace '*' with your frontend URL for more security
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], // allowed HTTP methods
+  allowedHeaders: ['Content-Type', 'Authorization'], // allowed headers
+  credentials: true, // if you want to allow cookies/auth headers
+  optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+
+// app.use(cors());
 app.use(morgan('combined'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));

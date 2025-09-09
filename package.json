@@ -2,6 +2,17 @@
   "name": "aow-logistics-backend",
   "version": "1.0.0",
   "description": "Shipping management system with Node.js and Express",
+  "homepage": "https://github.com/Rohanaow123/AOW-Logistic#readme",
+  "bugs": {
+    "url": "https://github.com/Rohanaow123/AOW-Logistic/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rohanaow123/AOW-Logistic.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
   "main": "app.js",
   "scripts": {
     "dev": "nodemon app.js",
@@ -31,6 +42,7 @@
   "devDependencies": {
     "nodemon": "^3.0.1"
   },
-  "author": "",
-  "license": "ISC"
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  }
 }

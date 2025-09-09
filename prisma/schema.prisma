@@ -38,8 +38,8 @@ model Customer {
 
 model Shipment {
   id                Int            @id @default(autoincrement())
-  orderId           String         @unique
-  trackingId        String         @unique
+  orderId           String         
+  trackingId        String        
   orderDate         DateTime       @default(now())
   estimatedDelivery DateTime?
   order_status      OrderStatus    @default(yet_to_be_picked)
@@ -88,4 +88,7 @@ enum OrderStatus {
   delivered
   delivery_rejected
   onhold
+  returned
+  cancelled            // 👈 add this
+  out_for_delivery
 }

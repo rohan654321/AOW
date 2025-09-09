@@ -1,42 +1,33 @@
-const jwt = require('jsonwebtoken');
-const env = require('../config/env.js');
-const prisma = require('../config/database');
+const jwt = require("jsonwebtoken");
+const env = require("../Config/env.js");
 
-const authenticateToken = async (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
 
-  if (!token) {
-    return res.status(401).json({ error: 'Access token required' });
-  }
+  if (!token) return res.status(401).json({ error: "No token provided" });
 
-  try {
-    const decoded = jwt.verify(token, env.JWT_SECRET);
-    const admin = await prisma.admin.findUnique({
-      where: { id: decoded.id }
-    });
-
-    if (!admin) {
-      return res.status(403).json({ error: 'Invalid token' });
-    }
-
-    req.user = admin;
+  jwt.verify(token, env.JWT_SECRET, (err, user) => {
+    if (err) return res.status(403).json({ error: "Invalid token" });
+    req.user = user;
     next();
-  } catch (error) {
-    return res.status(403).json({ error: 'Invalid or expired token' });
-  }
-};
+  });
+}
 
-const requireRole = (role) => {
+// Normalize roles like "super_admin" vs "superadmin"
+function requireRole(...allowedRoles) {
+  const normalize = (r) => String(r || "").toLowerCase().replace(/[^a-z]/g, "");
+  const allowed = new Set(allowedRoles.map(normalize));
   return (req, res, next) => {
-    if (req.user.role !== role) {
-      return res.status(403).json({ error: 'Insufficient permissions' });
+    if (!req.user?.role) {
+      return res.status(401).json({ error: "Unauthenticated" });
+    }
+    const userRole = normalize(req.user.role);
+    if (!allowed.has(userRole)) {
+      return res.status(403).json({ error: "Forbidden: insufficient role" });
     }
     next();
   };
-};
+}
 
-module.exports = {
-  authenticateToken,
-  requireRole
-};
+module.exports = { authenticateToken, requireRole };

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const customerController = require('../controllers/customerController');
+const customerController = require('../Controllers/customerController');
 const { authenticateToken } = require('../middleware/auth');
 
 // Apply authentication to all routes

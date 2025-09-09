@@ -1,4 +1,4 @@
-const prisma = require('../config/database');
+const prisma = require('../Config/database');
 
 // Get all customers with pagination
 const getCustomers = async (req, res) => {
@@ -68,11 +68,34 @@ const getCustomer = async (req, res) => {
   }
 };
 
-// Create new customer
+// Create new customer with validation
 const createCustomer = async (req, res) => {
   try {
+    const { name, address, phone, isPublished, publishedAt } = req.body;
+
+    // Validate required fields
+    if (!name || !address || !phone) {
+      return res.status(400).json({ 
+        error: 'Name, address, and phone are required fields' 
+      });
+    }
+
+    // Validate phone format (basic validation)
+    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+    if (!phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''))) {
+      return res.status(400).json({ 
+        error: 'Please provide a valid phone number' 
+      });
+    }
+
     const customer = await prisma.customer.create({
-      data: req.body,
+      data: {
+        name,
+        address,
+        phone,
+        isPublished: isPublished !== undefined ? isPublished : true,
+        publishedAt: publishedAt || new Date()
+      },
       include: {
         shipments: {
           include: {
@@ -86,16 +109,47 @@ const createCustomer = async (req, res) => {
 
     res.status(201).json(customer);
   } catch (error) {
+    if (error.code === 'P2002') {
+      return res.status(400).json({ error: 'Customer with this phone already exists' });
+    }
     res.status(400).json({ error: error.message });
   }
 };
 
-// Update customer
+// Update customer with validation
 const updateCustomer = async (req, res) => {
   try {
+    const { name, address, phone, isPublished, publishedAt } = req.body;
+    const customerId = parseInt(req.params.id);
+
+    // Check if customer exists
+    const existingCustomer = await prisma.customer.findUnique({
+      where: { id: customerId }
+    });
+
+    if (!existingCustomer) {
+      return res.status(404).json({ error: 'Customer not found' });
+    }
+
+    // Validate phone if provided
+    if (phone) {
+      const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
+      if (!phoneRegex.test(phone.replace(/[\s\-\(\)]/g, ''))) {
+        return res.status(400).json({ 
+          error: 'Please provide a valid phone number' 
+        });
+      }
+    }
+
     const customer = await prisma.customer.update({
-      where: { id: parseInt(req.params.id) },
-      data: req.body,
+      where: { id: customerId },
+      data: {
+        ...(name && { name }),
+        ...(address && { address }),
+        ...(phone && { phone }),
+        ...(isPublished !== undefined && { isPublished }),
+        ...(publishedAt && { publishedAt })
+      },
       include: {
         shipments: {
           include: {
@@ -112,6 +166,9 @@ const updateCustomer = async (req, res) => {
     if (error.code === 'P2025') {
       return res.status(404).json({ error: 'Customer not found' });
     }
+    if (error.code === 'P2002') {
+      return res.status(400).json({ error: 'Customer with this phone already exists' });
+    }
     res.status(400).json({ error: error.message });
   }
 };
@@ -119,9 +176,20 @@ const updateCustomer = async (req, res) => {
 // Delete customer
 const deleteCustomer = async (req, res) => {
   try {
+    const customerId = parseInt(req.params.id);
+
+    // Check if customer exists
+    const existingCustomer = await prisma.customer.findUnique({
+      where: { id: customerId }
+    });
+
+    if (!existingCustomer) {
+      return res.status(404).json({ error: 'Customer not found' });
+    }
+
     // Check if customer has associated shipments
     const shipmentCount = await prisma.shipment.count({
-      where: { customerId: parseInt(req.params.id) }
+      where: { customerId }
     });
 
     if (shipmentCount > 0) {
@@ -131,7 +199,7 @@ const deleteCustomer = async (req, res) => {
     }
 
     await prisma.customer.delete({
-      where: { id: parseInt(req.params.id) }
+      where: { id: customerId }
     });
 
     res.json({ message: 'Customer deleted successfully' });
@@ -143,11 +211,46 @@ const deleteCustomer = async (req, res) => {
   }
 };
 
-// Export all functions
+// Search customers by phone or name
+const searchCustomers = async (req, res) => {
+  try {
+    const { query } = req.query;
+    
+    if (!query) {
+      return res.status(400).json({ error: 'Search query is required' });
+    }
+
+    const customers = await prisma.customer.findMany({
+      where: {
+        OR: [
+          { name: { contains: query, mode: 'insensitive' } },
+          { phone: { contains: query } }
+        ],
+        isPublished: true
+      },
+      include: {
+        shipments: {
+          include: {
+            statusUpdates: {
+              orderBy: { status_update_ord: 'asc' }
+            }
+          }
+        }
+      },
+      orderBy: { name: 'asc' }
+    });
+
+    res.json(customers);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
 module.exports = {
   getCustomers,
   getCustomer,
   createCustomer,
   updateCustomer,
-  deleteCustomer
+  deleteCustomer,
+  searchCustomers
 };

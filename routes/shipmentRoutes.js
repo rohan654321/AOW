@@ -1,27 +1,56 @@
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const shipmentController = require('../controllers/shipmentController.js');
-const upload = require('../middleware/upload');
-const { authenticateToken } = require('../middleware/auth');
+const shipmentController = require("../Controllers/shipmentController");
 
-// Public routes
-router.get('/track/:trackingId', shipmentController.trackShipment);
+// ==========================
+// SHIPMENTS CRUD
+// ==========================
+router.post("/", shipmentController.createShipment);
+router.put("/:id", shipmentController.updateShipment);
+router.delete("/:id", shipmentController.deleteShipment);
+router.get("/", shipmentController.getShipments);
 
-// Protected routes
-router.use(authenticateToken);
+// ==========================
+// STATUS UPDATES
+// ==========================
+router.post("/:trackingId/status", shipmentController.createStatusUpdateByTrackingId);
+router.post("/status-updates", shipmentController.createStatusUpdate);
+router.delete("/status-updates/:id", shipmentController.deleteStatusUpdate);
 
-router.get('/', shipmentController.getShipments);
-router.get('/dashboard', shipmentController.getDashboardData);
-router.get('/:id', shipmentController.getShipment);
-router.post('/', shipmentController.createShipment);
-router.put('/:id', shipmentController.updateShipment);
-router.delete('/:id', shipmentController.deleteShipment);
-router.put('/:id/update-status', shipmentController.updateStatus);
+// ==========================
+// IMPORT / BULK
+// ==========================
+router.post("/import", shipmentController.importShipments);
+router.put("/update-all-status-updates", shipmentController.updateAllStatusUpdates);
 
-// Bulk operations
-router.post('/import', upload.single('file'), shipmentController.importShipments);
-router.put('/update-all-status-updates', upload.single('file'), shipmentController.updateAllStatusUpdates);
-router.put('/update-order-status', shipmentController.updateOrderStatus);
-router.post('/publish-all', shipmentController.publishAll);
+// ==========================
+// TRACKING
+// ==========================
+router.get("/track/:trackingId", shipmentController.trackShipment);
+router.get("/by-tracking/:trackingId", shipmentController.trackShipment);
+
+// ==========================
+// STATUS
+// ==========================
+router.put("/:id/update-status", shipmentController.updateStatus);
+router.put("/publish-all", shipmentController.publishAll);
+router.post("/order-status", shipmentController.updateOrderStatus);
+router.get("/status-options", shipmentController.getStatusOptions);
+
+// ==========================
+// DEBUG ROUTES (remove in production)
+// ==========================
+router.get("/debug/tracking-ids", shipmentController.debugTrackingIds);
+router.get("/debug/search-tracking/:pattern", shipmentController.searchTrackingId);
+
+// ==========================
+// DASHBOARD
+// ==========================
+router.get("/dashboard", shipmentController.getDashboardData);
+
+// ==========================
+// GET BY ID (keep last!)
+// ==========================
+router.get("/:id", shipmentController.getShipmentDetails);
 
 module.exports = router;
